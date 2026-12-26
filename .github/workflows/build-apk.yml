@@ -1,0 +1,74 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Copy web assets into Android assets
+        run: |
+          mkdir -p android/app/src/main/assets/icons
+          cp index.html manifest.json sw.js favicon.png android/app/src/main/assets/
+          cp icons/*.png android/app/src/main/assets/icons/
+
+      - name: Generate release keystore
+        run: |
+          keytool -genkey -v \
+            -keystore android/app/release.keystore \
+            -alias mi15key \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass gr3recipelab \
+            -keypass gr3recipelab \
+            -dname "CN=Xiaomi15RecipeCam, OU=Photo, O=Mi15, L=Manila, ST=Metro, C=PH"
+
+      - name: Build Release APK
+        working-directory: android
+        env:
+          KEY_ALIAS: mi15key
+        run: gradle assembleRelease --no-daemon
+
+      - name: Rename APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Xiaomi15_Recipe_Cam_v1.0.0.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Xiaomi15_Recipe_Cam_APK
+          path: Xiaomi15_Recipe_Cam_v1.0.0.apk
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: 小米 15 徕卡配方相机 v1.0.0
+          body: |
+            小米 15 Pro / 15 Ultra 照片反推徕卡参数 + 内置实时配方相机（v1.0.0）：
+            - 上传参考照片即可反推小米 15 Pro / 15 Ultra 徕卡画质、自定义风格（影调/色调/质感）与专业模式参数
+            - 点「一键开拍」直接调用手机摄像头实时套用配方拍摄成片
+            - 支持一键导出 `.cube` 3D LUT 滤镜文件
+            - 在线版：https://jyao2107-droid.github.io/xiaomi15-recipe-cam/
+          files: Xiaomi15_Recipe_Cam_v1.0.0.apk

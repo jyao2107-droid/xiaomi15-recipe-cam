@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "小米 15 徕卡配方相机",
+  "short_name": "小米15配方相机",
+  "description": "上传参考照片，自动反推小米 15 Pro / 15 Ultra 徕卡参数，并内置实时配方相机一键套用直接拍。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#111215",
+  "background_color": "#111215",
+  "categories": ["photography", "utilities"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

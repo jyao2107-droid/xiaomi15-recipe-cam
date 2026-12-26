@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>小米 15 徕卡配方相机 · Xiaomi 15 Pro / Ultra</title>
+  <meta name="description" content="上传参考照片，反推小米 15 Pro / 15 Ultra 徕卡专业参数，并内置实时配方相机一键套用直接拍。" />
+  <meta name="theme-color" content="#111215" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="小米15配方相机" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <style>
+    :root {
+      --bg: #0e0f12;
+      --surface: #16181d;
+      --surface-2: #1e2128;
+      --surface-3: #272b34;
+      --border: #2c313b;
+      --border-soft: #22262f;
+      --text: #f4f2ed;
+      --text-dim: #a1a7b3;
+      --text-muted: #707784;
+      --leica: #e1262c;
+      --leica-soft: rgba(225, 38, 44, 0.14);
+      --amber: #e39b4b;
+      --amber-soft: rgba(227, 155, 75, 0.14);
+      --teal: #49b3c4;
+      --green: #58c28a;
+      --radius: 18px;
+      --radius-sm: 12px;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(225, 38, 44, 0.08), transparent 40%),
+        radial-gradient(circle at 88% 8%, rgba(227, 155, 75, 0.07), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "MiSans", "Microsoft YaHei", sans-serif;
+      font-size: 15px; line-height: 1.5; min-height: 100vh;
+    }
+    button, input { font-family: inherit; color: inherit; }
+    .app-shell {
+      width: 100%; max-width: 1080px; margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) 14px max(42px, env(safe-area-inset-bottom));
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .leica-dot {
+      width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+      background: linear-gradient(145deg, #24262e, #121317);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      position: relative; box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    }
+    .leica-dot::after {
+      content: ""; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--leica); box-shadow: 0 0 12px rgba(225,38,44,0.65);
+    }
+    .brand-title { font-size: 18px; font-weight: 700; margin: 0; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px;
+      padding: 5px 10px; border-radius: 999px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--text-dim); flex-shrink: 0;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px rgba(88,194,138,0.7); }
+    .status-dot.offline { background: var(--amber); }
+
+    .control-bar { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (min-width: 720px) { .control-bar { grid-template-columns: 1fr 1fr; } }
+    .cam-switch, .engine-switch {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 5px;
+    }
+    .cam-btn, .eng-btn {
+      flex: 1; border: 0; background: transparent; color: var(--text-dim);
+      padding: 8px 10px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .cam-btn.active { background: var(--leica); color: #fff; box-shadow: 0 2px 12px rgba(225,38,44,0.35); }
+    .cam-btn.active.ultra { background: linear-gradient(135deg, #e1262c, #e39b4b); color: #fff; }
+    .eng-btn.active { background: var(--surface-3); color: var(--text); border: 1px solid var(--border); }
+    .eng-btn.active.ai-on { background: linear-gradient(135deg, rgba(225,38,44,0.22), rgba(227,155,75,0.22)); border: 1px solid rgba(227,155,75,0.45); color: #f8e5cc; }
+    .key-btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text-dim);
+      padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+    }
+    .key-btn.ready { border-color: rgba(88,194,138,0.45); color: var(--green); }
+
+    .banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; border-radius: var(--radius-sm); margin-bottom: 12px;
+      font-size: 12.5px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .banner.amber { background: linear-gradient(90deg, rgba(227,155,75,0.12), rgba(225,38,44,0.06)); border-color: rgba(227,155,75,0.35); }
+    .banner.hidden { display: none; }
+    .ai-spinner {
+      display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(255,255,255,0.25);
+      border-top-color: var(--leica); border-radius: 50%; animation: spin 0.7s linear infinite;
+      vertical-align: -2px; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .honest-note {
+      background: rgba(255,255,255,0.025); border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm); margin-bottom: 14px; overflow: hidden;
+    }
+    .honest-note summary {
+      padding: 9px 13px; font-size: 12.5px; color: var(--text-dim); cursor: pointer;
+      list-style: none; display: flex; align-items: center; justify-content: space-between;
+    }
+    .honest-note summary::-webkit-details-marker { display: none; }
+    .honest-body {
+      padding: 10px 13px 12px; font-size: 12.5px; color: var(--text-dim);
+      border-top: 1px solid var(--border-soft); line-height: 1.6;
+    }
+    .honest-body strong { color: var(--amber); }
+
+    .layout { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 920px) {
+      .layout { grid-template-columns: 380px 1fr; align-items: start; gap: 18px; }
+      .left-col { position: sticky; top: 14px; }
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    .card + .card { margin-top: 14px; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .card-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .badge {
+      font-size: 11.5px; padding: 3px 9px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); white-space: nowrap;
+    }
+    .badge.leica { background: var(--leica-soft); border-color: rgba(225,38,44,0.4); color: #ff8e92; }
+    .badge.amber { background: var(--amber-soft); border-color: rgba(227,155,75,0.4); color: var(--amber); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 10px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; transition: transform 0.08s, background 0.15s; text-decoration: none;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: var(--leica); border-color: var(--leica); color: #fff; font-weight: 700; }
+    .btn.amber-btn { background: var(--amber); border-color: var(--amber); color: #16120b; font-weight: 700; }
+    .btn.ghost { background: transparent; }
+    .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+    .btn.danger { color: #ff8078; border-color: rgba(255,107,99,0.35); }
+    .hidden { display: none !important; }
+
+    .dropzone {
+      position: relative; border: 1.5px dashed #3b4252; border-radius: 14px;
+      padding: 20px 14px; text-align: center; cursor: pointer;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.005));
+      display: block;
+    }
+    .dropzone.dragover { border-color: var(--leica); background: var(--leica-soft); }
+    .dropzone-icon { font-size: 28px; margin-bottom: 6px; }
+    .dropzone-main { font-size: 14px; font-weight: 600; }
+    .dropzone-sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+    #fileInput { display: none; }
+
+    .samples-label { font-size: 12px; color: var(--text-dim); margin: 12px 0 8px; }
+    .sample-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .sample-btn {
+      border: 1px solid var(--border); background: var(--surface-2); border-radius: 10px;
+      padding: 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .sample-btn.active { border-color: var(--leica); background: var(--leica-soft); }
+    .sample-btn canvas { width: 100%; height: 42px; border-radius: 7px; display: block; }
+    .sample-btn span { font-size: 11px; color: var(--text-dim); }
+
+    .preview-wrap { position: relative; border-radius: 14px; overflow: hidden; background: #090a0d; border: 1px solid var(--border-soft); aspect-ratio: 4/3; }
+    .preview-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .preview-tag {
+      position: absolute; left: 9px; bottom: 9px; font-size: 11.5px; padding: 3px 8px;
+      border-radius: 999px; background: rgba(12,13,16,0.78); border: 1px solid rgba(255,255,255,0.14);
+    }
+    .hist-box { margin-top: 12px; background: #101216; border: 1px solid var(--border-soft); border-radius: 12px; padding: 10px; }
+    .hist-title { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-dim); margin-bottom: 6px; }
+    #histCanvas { width: 100%; height: 64px; display: block; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    .metric-pill { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 11px; padding: 8px 10px; }
+    .metric-pill .k { font-size: 11px; color: var(--text-muted); }
+    .metric-pill .v { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+
+    /* Hero Launch Camera CTA */
+    .launch-cam-card {
+      background: linear-gradient(135deg, rgba(225,38,44,0.20), rgba(227,155,75,0.12));
+      border: 1px solid rgba(225,38,44,0.45);
+      border-radius: 16px; padding: 14px; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .launch-cam-info h3 { margin: 0 0 3px; font-size: 15px; }
+    .launch-cam-info p { margin: 0; font-size: 12px; color: var(--text-dim); }
+
+    .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background: #101216; border: 1px solid var(--border-soft); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+    .seg-btn { border: 0; background: transparent; color: var(--text-dim); padding: 8px 6px; border-radius: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .seg-btn.active { background: var(--surface-3); color: var(--text); }
+
+    .recipe-hero {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(225,38,44,0.12), rgba(227,155,75,0.06));
+      border: 1px solid rgba(225,38,44,0.32); margin-bottom: 12px;
+    }
+    .recipe-mode-label { font-size: 11.5px; color: #ff8e92; font-weight: 600; }
+    .recipe-mode-name { font-size: 21px; font-weight: 800; line-height: 1.25; }
+    .recipe-scene-note { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+    .shoot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (min-width: 520px) { .shoot-grid { grid-template-columns: repeat(3, 1fr); } }
+    .shoot-item { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 12px; padding: 9px 10px; }
+    .shoot-item .k { font-size: 11px; color: var(--text-muted); }
+    .shoot-item .v { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+    .shoot-item .h { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+    .sliders-head { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text-dim); margin: 12px 0 8px; }
+    .sliders-list { display: flex; flex-direction: column; gap: 7px; }
+    .slider-row {
+      display: grid; grid-template-columns: 116px 1fr 94px; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--border-soft);
+    }
+    .slider-name { font-size: 12.5px; font-weight: 600; }
+    .slider-name small { display: block; font-size: 10.5px; color: var(--text-muted); font-weight: 400; }
+    .bar-track { position: relative; height: 7px; border-radius: 999px; background: #101216; overflow: hidden; }
+    .bar-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; background: rgba(255,255,255,0.28); transform: translateX(-50%); }
+    .bar-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--leica); }
+    .bar-fill.neg { background: var(--teal); }
+    .val-stepper { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+    .step-mini {
+      width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-3); color: var(--text); font-weight: 700; cursor: pointer;
+    }
+    .val-num { min-width: 34px; text-align: center; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .val-num.pos { color: #ff8e92; }
+    .val-num.neg { color: var(--teal); }
+
+    .action-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 14px; }
+    @media (min-width: 520px) { .action-grid { grid-template-columns: 1fr 1fr; } }
+
+    .insight-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .insight-list li { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 11px; padding: 9px 11px; font-size: 13px; color: var(--text-dim); }
+    .insight-list li strong { color: var(--text); }
+    .insight-warn { margin-top: 10px; padding: 10px 12px; border-radius: 11px; background: rgba(227,155,75,0.1); border: 1px solid rgba(227,155,75,0.3); font-size: 12.5px; color: #f4d3a7; }
+
+    .checklist { display: flex; flex-direction: column; gap: 8px; }
+    .check-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 11px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border-soft); cursor: pointer; }
+    .check-item.done { opacity: 0.6; }
+    .check-box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid #4c5363; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 12px; color: #101813; }
+    .check-item.done .check-box { background: var(--green); border-color: var(--green); }
+    .check-text { font-size: 13px; line-height: 1.45; }
+    .check-item.done .check-text { text-decoration: line-through; }
+
+    .fav-empty { text-align: center; padding: 16px 10px; color: var(--text-muted); font-size: 12.5px; border: 1px dashed var(--border); border-radius: 12px; }
+    .fav-list { display: flex; flex-direction: column; gap: 8px; }
+    .fav-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 11px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border-soft); }
+    .fav-name { font-size: 13.5px; font-weight: 700; }
+    .fav-sub { font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
+    .fav-actions { display: flex; gap: 5px; flex-shrink: 0; }
+
+    /* Live Recipe Camera Fullscreen Overlay */
+    .cam-overlay {
+      position: fixed; inset: 0; z-index: 1500; background: #000;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+    }
+    .cam-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; z-index: 2;
+    }
+    .cam-pill {
+      font-size: 12px; padding: 6px 11px; border-radius: 999px;
+      background: rgba(16,18,22,0.78); border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(8px); color: #f4f2ed;
+    }
+    .cam-viewfinder {
+      position: relative; flex: 1; margin: 10px 0; border-radius: 16px; overflow: hidden;
+      background: #08090c; display: flex; align-items: center; justify-content: center;
+    }
+    #camVideo { display: none; }
+    #camCanvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam-flash {
+      position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.14s;
+    }
+    .cam-flash.active { opacity: 0.85; }
+    .cam-bottom { display: flex; flex-direction: column; gap: 10px; z-index: 2; }
+    .cam-zoom-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .zoom-chip {
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(20,22,26,0.75);
+      color: #d0d4dc; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .zoom-chip.active { background: var(--leica); border-color: var(--leica); color: #fff; }
+    .cam-ev-row {
+      display: flex; align-items: center; gap: 10px; padding: 0 14px;
+      font-size: 12px; color: #d0d4dc;
+    }
+    .cam-ev-row input[type=range] { flex: 1; accent-color: var(--leica); }
+    .cam-shutter-row { display: flex; align-items: center; justify-content: space-around; padding-top: 4px; }
+    .shutter-btn {
+      width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff;
+      background: var(--leica); cursor: pointer; box-shadow: 0 0 24px rgba(225,38,44,0.5);
+      transition: transform 0.08s;
+    }
+    .shutter-btn:active { transform: scale(0.92); }
+    .cam-thumb {
+      width: 46px; height: 46px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.4);
+      background: #181a20; object-fit: cover;
+    }
+
+    /* Modals & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5,6,8,0.82); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1600;
+    }
+    .modal-box {
+      width: 100%; max-width: 440px; max-height: 90vh; overflow: auto;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px;
+    }
+    .modal-box h3 { margin: 0 0 8px; font-size: 16px; }
+    .modal-box img { width: 100%; border-radius: 12px; border: 1px solid var(--border); display: block; margin: 10px 0 12px; }
+    .modal-input { width: 100%; padding: 10px 12px; border-radius: 10px; background: #101216; border: 1px solid var(--border); color: var(--text); font-size: 14px; margin: 8px 0 12px; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
+    .toast {
+      position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px); background: #23262e; color: var(--text);
+      border: 1px solid rgba(225,38,44,0.5); padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 2000; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    footer { text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 20px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="leica-dot" aria-hidden="true"></div>
+        <div>
+          <h1 class="brand-title">小米 15 徕卡配方相机</h1>
+          <div class="brand-sub">小米 15 Pro / 15 Ultra 照片反推参数 · 一键开拍</div>
+        </div>
+      </div>
+      <div class="status-pill"><span class="status-dot" id="offlineDot"></span><span id="offlineText">在线就绪</span></div>
+    </header>
+
+    <div class="control-bar">
+      <div class="cam-switch" role="tablist" aria-label="选择机型">
+        <button class="cam-btn active" id="btnModelPro" data-model="15pro">📱 小米 15 Pro</button>
+        <button class="cam-btn ultra" id="btnModelUltra" data-model="15ultra">📱 小米 15 Ultra</button>
+      </div>
+      <div class="engine-switch" role="tablist" aria-label="分析引擎">
+        <button class="eng-btn active" id="btnEngLocal">⚡ 本地离线</button>
+        <button class="eng-btn" id="btnEngAi">✨ Gemini AI 视觉</button>
+        <button class="key-btn" id="btnOpenKey">⚙️ Key</button>
+      </div>
+    </div>
+
+    <div class="banner hidden" id="aiBanner">
+      <span id="aiBannerText">正在分析…</span>
+      <button class="btn sm ghost" id="btnAiRetry">重新 AI 分析</button>
+    </div>
+
+    <div class="banner amber hidden" id="installBanner">
+      <span id="installText">可装到手机桌面，像原生相机 App 一样点开即拍</span>
+      <div>
+        <button class="btn primary sm hidden" id="btnInstall">安装</button>
+        <button class="btn ghost sm" id="btnDismissInstall">关闭</button>
+      </div>
+    </div>
+
+    <details class="honest-note">
+      <summary><span>说明：关于“一键设置手机相机”的真实原理（点此看详情）</span><span>▼</span></summary>
+      <div class="honest-body">
+        <strong>① 为什么不能改写小米系统自带原相机？</strong> 安卓与 HyperOS 出于系统安全隔离，不允许任何第三方 App 远程改写「系统原相机」里的专业模式或徕卡风格参数。<br/>
+        <strong>② 我们的真·一键落地做法：</strong> 点下方红色按钮<strong>「一键启动配方相机直接拍」</strong>，直接在当前 App 里调用你的手机摄像头，把反推出来的<strong>徕卡色温、影调、色调、高光压制、暗角、黑白单色与颗粒</strong>实时套进取景框，按快门直接出片保存到相册；同时支持一键导出 <code>.cube</code> 滤镜和小米原相机抄作业参数卡。
+      </div>
+    </details>
+
+    <div class="layout">
+      <div class="left-col">
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">① 上传参考照片</h2>
+            <span class="badge">支持本地/AI</span>
+          </div>
+          <label class="dropzone" id="dropzone" for="fileInput">
+            <div class="dropzone-icon">📷</div>
+            <div class="dropzone-main">点击选照片 / 拍照，或把图片拖进来</div>
+            <div class="dropzone-sub">自动反推小米 15 Pro / 15 Ultra 徕卡参数</div>
+          </label>
+          <input type="file" id="fileInput" accept="image/*" />
+          <div class="samples-label">点下面示例图立即试一试：</div>
+          <div class="sample-grid" id="sampleGrid"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">② 光影与色彩体检</h2>
+            <span class="badge amber" id="sceneTag">分析中…</span>
+          </div>
+          <div class="preview-wrap">
+            <img id="previewImg" alt="参考照片预览" />
+            <span class="preview-tag" id="previewLabel">内置示例</span>
+          </div>
+          <div class="hist-box">
+            <div class="hist-title"><span>亮度分布直方图</span><span id="clipHint"></span></div>
+            <canvas id="histCanvas" width="320" height="64"></canvas>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric-pill"><div class="k">平均亮度</div><div class="v" id="mLuma">--</div></div>
+            <div class="metric-pill"><div class="k">明暗反差</div><div class="v" id="mContrast">--</div></div>
+            <div class="metric-pill"><div class="k">色彩饱和度</div><div class="v" id="mSat">--</div></div>
+            <div class="metric-pill"><div class="k">色温倾向</div><div class="v" id="mCast">--</div></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="right-col">
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title" id="recipeCardTitle">③ 小米 15 Pro 徕卡推导参数</h2>
+            <button class="btn sm ghost" id="btnResetTweaks">还原推荐</button>
+          </div>
+
+          <div class="launch-cam-card">
+            <div class="launch-cam-info">
+              <h3>📷 一键套用参数到配方相机</h3>
+              <p>直接打开手机摄像头实时套用当前色调与色温，按快门出片</p>
+            </div>
+            <button class="btn primary" id="btnOpenLiveCam">一键开拍</button>
+          </div>
+
+          <div class="segmented">
+            <button class="seg-btn" data-style="faithful">忠实还原</button>
+            <button class="seg-btn active" data-style="daily">日常耐看</button>
+            <button class="seg-btn" data-style="film">徕卡胶片</button>
+          </div>
+
+          <div class="recipe-hero">
+            <div>
+              <div class="recipe-mode-label">推荐徕卡画质 &amp; 滤镜</div>
+              <div class="recipe-mode-name" id="rModeName">徕卡经典</div>
+              <div class="recipe-scene-note" id="rModeEn">Leica Authentic · 5200K</div>
+            </div>
+            <span class="badge leica" id="rProfileBadge">日常耐看版</span>
+          </div>
+
+          <div class="shoot-grid" id="shootGrid"></div>
+
+          <div class="sliders-head">
+            <span>徕卡自定义摄影风格 &amp; 专业参数微调</span>
+            <span class="badge">可手动微调</span>
+          </div>
+          <div class="sliders-list" id="slidersList"></div>
+
+          <div class="action-grid">
+            <button class="btn amber-btn" id="btnCube">导出 .cube 滤镜 (LUT)</button>
+            <button class="btn" id="btnPoster">下载小米参数图卡 (PNG)</button>
+            <button class="btn" id="btnCopy">复制文字参数</button>
+            <button class="btn" id="btnSaveFav">收藏此预设</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">④ 为什么这么设？</h2>
+            <span class="badge" id="engineUsedBadge">本地像素分析</span>
+          </div>
+          <ul class="insight-list" id="insightList"></ul>
+          <div class="insight-warn hidden" id="skinWarn"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title" id="checklistTitle">⑤ 拨入小米原相机 4 步清单</h2>
+            <span class="badge" id="checkCount">已完成 0 / 4</span>
+          </div>
+          <div class="checklist" id="checklist"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">我的收藏预设</h2>
+            <button class="btn sm ghost" id="btnClearFavs">清空</button>
+          </div>
+          <div id="favContainer"></div>
+        </section>
+      </div>
+    </div>
+
+    <footer>小米 15 徕卡配方相机 · 适配 Xiaomi 15 Pro / 15 Ultra · 支持离线像素分析 + Gemini AI 视觉</footer>
+  </div>
+
+  <!-- Live Recipe Camera Fullscreen Overlay -->
+  <div class="cam-overlay hidden" id="camOverlay">
+    <div class="cam-top">
+      <div class="cam-pill" id="camStatusPill">徕卡经典 · 5200K</div>
+      <div style="display:flex;gap:8px;">
+        <button class="cam-pill" id="btnCamFlip" style="cursor:pointer;">🔄 翻转</button>
+        <button class="cam-pill" id="btnCamClose" style="cursor:pointer;">✕ 退出</button>
+      </div>
+    </div>
+    <div class="cam-viewfinder">
+      <video id="camVideo" playsinline muted autoplay></video>
+      <canvas id="camCanvas"></canvas>
+      <div class="cam-flash" id="camFlash"></div>
+    </div>
+    <div class="cam-bottom">
+      <div class="cam-zoom-row" id="camZoomRow"></div>
+      <div class="cam-ev-row">
+        <span>EV</span>
+        <input type="range" id="camEvSlider" min="-2" max="2" step="0.1" value="0" />
+        <span id="camEvVal">0.0</span>
+      </div>
+      <div class="cam-shutter-row">
+        <img class="cam-thumb" id="camLastThumb" alt="最近拍摄" />
+        <button class="shutter-btn" id="btnCamShutter" aria-label="拍照"></button>
+        <button class="cam-pill" id="btnCamGrain" style="cursor:pointer;">颗粒: 关</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div class="modal-backdrop hidden" id="favModal">
+    <div class="modal-box">
+      <h3>保存配方预设</h3>
+      <input type="text" class="modal-input" id="favNameInput" maxlength="24" placeholder="例如：15Ultra 70mm 扫街" />
+      <div class="modal-foot">
+        <button class="btn sm" id="btnFavCancel">取消</button>
+        <button class="btn sm primary" id="btnFavConfirm">确认保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="clearModal">
+    <div class="modal-box">
+      <h3>清空全部收藏？</h3>
+      <div class="modal-foot">
+        <button class="btn sm" id="btnClearCancel">算了</button>
+        <button class="btn sm danger" id="btnClearConfirm">确认清空</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="posterModal">
+    <div class="modal-box">
+      <h3>小米 15 配方图卡已生成</h3>
+      <div style="font-size:12.5px;color:var(--text-dim);">手机端可直接长按图片保存到相册。</div>
+      <img id="posterPreviewImg" alt="小米 15 配方图卡" />
+      <div class="modal-foot">
+        <button class="btn sm" id="btnPosterClose">关闭</button>
+        <a class="btn sm primary" id="btnPosterDownload" download="Xiaomi15_Recipe.png">再次下载</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="apiKeyModal">
+    <div class="modal-box">
+      <h3>配置 Gemini AI 视觉 Key</h3>
+      <div style="font-size:12.5px;color:var(--text-dim);line-height:1.55;">
+        开启「Gemini AI 视觉」后，可精准识别人像/逆光/夜景并匹配小米 15 Pro / 15 Ultra 焦段与徕卡影调。Key 仅存本地。<br/>
+        前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--amber);">Google AI Studio</a> 获取 Key。
+      </div>
+      <input type="password" class="modal-input" id="apiKeyInput" placeholder="粘贴 Gemini API Key (AIza...)" autocomplete="off" />
+      <div class="modal-foot">
+        <button class="btn sm danger" id="btnKeyClear">清除</button>
+        <button class="btn sm" id="btnKeyCancel">取消</button>
+        <button class="btn sm primary" id="btnKeySave">保存并启用 AI</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已保存</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const round = (v) => Math.round(v);
+      const fmtSigned = (v) => (v > 0 ? '+' + v : String(v));
+      const fmtEV = (v) => (Math.abs(v) < 0.05 ? '0.0' : (v > 0 ? '+' : '') + v.toFixed(1));
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+      }
+
+      const STORAGE_KEY = 'xiaomi15_recipe_favs_v1';
+      const KEY_STORAGE = 'xiaomi15_gemini_key_v1';
+      const MODEL_STORAGE = 'xiaomi15_active_model_v1';
+
+      const state = {
+        model: localStorage.getItem(MODEL_STORAGE) || '15ultra', // '15pro' | '15ultra'
+        engine: 'local', // 'local' | 'ai'
+        style: 'daily', // 'faithful' | 'daily' | 'film'
+        geminiKey: localStorage.getItem(KEY_STORAGE) || '',
+        imageLabel: '晴天街头（内置示例）',
+        imageDataUrl: '',
+        lastSourceEl: null,
+        analysis: null,
+        baseRecipe: null,
+        recipe: null,
+        checked: [false, false, false, false],
+        favorites: [],
+        aiCache: {}
+      };
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) { const p = JSON.parse(raw); if (Array.isArray(p)) state.favorites = p; }
+      } catch (e) {}
+      function persistFavs() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.favorites)); } catch (e) {} }
+
+      const SAMPLES = [
+        { id: 'sunny', label: '晴天街头', fullLabel: '晴天街头（内置示例）' },
+        { id: 'cafe',  label: '咖啡午后', fullLabel: '咖啡午后（内置示例）' },
+        { id: 'night', label: '蓝调夜景', fullLabel: '蓝调夜景（内置示例）' },
+        { id: 'bw',    label: '徕卡黑白', fullLabel: '徕卡黑白（内置示例）' }
+      ];
+
+      function drawSampleToCanvas(canvas, id) {
+        const w = canvas.width, h = canvas.height, ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        if (id === 'sunny') {
+          const sky = ctx.createLinearGradient(0, 0, 0, h * 0.55);
+          sky.addColorStop(0, '#3675b2'); sky.addColorStop(1, '#d8c39b');
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h * 0.55);
+          ctx.fillStyle = '#e4b378'; ctx.fillRect(0, h * 0.18, w * 0.6, h * 0.62);
+          ctx.fillStyle = '#221f22'; ctx.beginPath(); ctx.moveTo(0, h*0.72); ctx.lineTo(w, h*0.5); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+          ctx.fillStyle = '#f2c583'; ctx.beginPath(); ctx.moveTo(w*0.2, h); ctx.lineTo(w*0.6, h*0.56); ctx.lineTo(w*0.78, h*0.56); ctx.lineTo(w*0.52, h); ctx.fill();
+        } else if (id === 'cafe') {
+          const bg = ctx.createLinearGradient(0, 0, w, h);
+          bg.addColorStop(0, '#cbb79a'); bg.addColorStop(1, '#5d4a3a');
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#7e5f44'; ctx.fillRect(0, h * 0.62, w, h * 0.38);
+          ctx.fillStyle = '#f5ede0'; ctx.beginPath(); ctx.roundRect(w*0.42, h*0.54, w*0.18, h*0.17, 10); ctx.fill();
+          ctx.fillStyle = '#5f6f52'; ctx.beginPath(); ctx.ellipse(w*0.79, h*0.48, w*0.11, h*0.05, -0.4, 0, Math.PI*2); ctx.fill();
+        } else if (id === 'night') {
+          const sky = ctx.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, '#091224'); sky.addColorStop(1, '#1f314a');
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#0b0e15'; ctx.fillRect(0, h * 0.72, w, h * 0.28);
+          [[0.25, 0.5, '#f5a64a'], [0.72, 0.48, '#36c2d6']].forEach(([x, y, col]) => {
+            const g = ctx.createRadialGradient(w*x, h*y, 2, w*x, h*y, w*0.2);
+            g.addColorStop(0, col); g.addColorStop(1, col + '00');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+          });
+        } else {
+          ctx.fillStyle = '#141414'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#eaeaea'; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(w*0.58,0); ctx.lineTo(w*0.32,h); ctx.lineTo(0,h); ctx.fill();
+          ctx.fillStyle = '#cfcfcf'; ctx.beginPath(); ctx.arc(w*0.72, h*0.45, h*0.18, 0, Math.PI*2); ctx.fill();
+        }
+      }
+
+      const sampleGrid = document.getElementById('sampleGrid');
+      SAMPLES.forEach((s) => {
+        const btn = document.createElement('button');
+        btn.className = 'sample-btn'; btn.dataset.id = s.id;
+        const c = document.createElement('canvas'); c.width = 160; c.height = 120;
+        drawSampleToCanvas(c, s.id);
+        const sp = document.createElement('span'); sp.textContent = s.label;
+        btn.appendChild(c); btn.appendChild(sp);
+        btn.addEventListener('click', () => loadSample(s.id));
+        sampleGrid.appendChild(btn);
+      });
+
+      function loadSample(id) {
+        const s = SAMPLES.find((x) => x.id === id) || SAMPLES[0];
+        state.imageLabel = s.fullLabel;
+        const tmp = document.createElement('canvas'); tmp.width = 640; tmp.height = 480;
+        drawSampleToCanvas(tmp, s.id);
+        state.imageDataUrl = tmp.toDataURL('image/jpeg', 0.92);
+        document.getElementById('previewImg').src = state.imageDataUrl;
+        document.querySelectorAll('.sample-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === s.id));
+        analyzeAndRender(tmp);
+      }
+
+      function analyzeCanvasImage(sourceEl) {
+        const maxW = 240;
+        const srcW = sourceEl.naturalWidth || sourceEl.width;
+        const srcH = sourceEl.naturalHeight || sourceEl.height;
+        const scale = Math.min(1, maxW / Math.max(srcW, srcH));
+        const w = Math.max(16, round(srcW * scale)), h = Math.max(16, round(srcH * scale));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d'); ctx.drawImage(sourceEl, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        const count = w * h, hist = new Uint32Array(32);
+        let sumL = 0, sumL2 = 0, sumSat = 0, darkCount = 0, brightCount = 0, clipHigh = 0, clipLow = 0;
+        let sumR = 0, sumG = 0, sumB = 0, midWeight = 0, centerL = 0, centerN = 0, cornerL = 0, cornerN = 0;
+        const gray = new Float32Array(count);
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+            const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            gray[y * w + x] = l; sumL += l; sumL2 += l * l;
+            hist[Math.min(31, Math.floor((l / 256) * 32))]++;
+            if (l < 52) darkCount++; if (l > 205) brightCount++;
+            if (l < 12) clipLow++; if (l > 246) clipHigh++;
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            sumSat += mx > 0 ? (mx - mn) / mx : 0;
+            if (l > 30 && l < 235) { sumR += r; sumG += g; sumB += b; midWeight++; }
+            const dist = Math.hypot((x / w) - 0.5, (y / h) - 0.5);
+            if (dist < 0.28) { centerL += l; centerN++; } else if (dist > 0.45) { cornerL += l; cornerN++; }
+          }
+        }
+        let edgeSum = 0;
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const i = y * w + x;
+            edgeSum += (Math.abs(gray[i + 1] - gray[i - 1]) + Math.abs(gray[i + w] - gray[i - w])) * 0.5;
+          }
+        }
+        const meanL = sumL / count;
+        const stdL = Math.sqrt(Math.max(0, sumL2 / count - meanL * meanL));
+        const rAvg = midWeight ? sumR / midWeight : 128;
+        const gAvg = midWeight ? sumG / midWeight : 128;
+        const bAvg = midWeight ? sumB / midWeight : 128;
+        const warmth = (rAvg - bAvg) / 255;
+        const tintG = (gAvg - (rAvg + bAvg) * 0.5) / 255;
+        const vigDrop = (centerN && cornerN) ? ((centerL / centerN) - (cornerL / cornerN)) / 255 : 0;
+        return {
+          hist, meanL, stdL, meanSat: sumSat / count,
+          darkRatio: darkCount / count, brightRatio: brightCount / count,
+          clipHighRatio: clipHigh / count, clipLowRatio: clipLow / count,
+          warmth, tintG, vigDrop, edgeMean: edgeSum / Math.max(1, (w - 2) * (h - 2)),
+          isBW: (sumSat / count) < 0.085 && Math.abs(warmth) < 0.035
+        };
+      }
+
+      const SLIDERS_META = [
+        { key: 'tone',     name: '影调 Tone',     en: '明暗反差与高光压制', min: -100, max: 100, step: 10 },
+        { key: 'tonality', name: '色调 Tonality', en: '色彩浓郁度/冷暖',    min: -100, max: 100, step: 10, monoNA: true },
+        { key: 'texture',  name: '质感 Texture',  en: '微反差与锐利度',     min: -100, max: 100, step: 10 },
+        { key: 'wbK',      name: 'WB 色温 (K)',   en: '专业模式 Kelvin',    min: 2500, max: 7800, step: 100, isK: true },
+        { key: 'evNum',    name: 'EV 曝光补偿',   en: '×10 档（如 -3 = -0.3）', min: -20, max: 20, step: 1, isEV: true },
+        { key: 'vignette', name: '暗角 / 胶片感', en: '暗角压低与颗粒倾向', min: 0, max: 100, step: 10 }
+      ];
+
+      function generateXiaomiRecipe(a, style, model) {
+        const isUltra = model === '15ultra';
+        let leicaStyle = '徕卡经典', filterName = '徕卡经典', sceneTag = '日常街拍';
+        if (a.isBW) {
+          leicaStyle = '徕卡经典';
+          filterName = a.stdL > 60 ? '徕卡单色 HC' : '徕卡单色';
+          sceneTag = a.stdL > 60 ? '黑白高反差' : '徕卡单色';
+        } else if (a.meanL < 80 && a.darkRatio > 0.42) {
+          leicaStyle = '徕卡经典'; filterName = '徕卡经典'; sceneTag = '暗调夜景';
+        } else if (a.stdL > 64) {
+          leicaStyle = '徕卡经典'; filterName = style === 'film' ? '胶片' : '徕卡经典'; sceneTag = '晴天强光影';
+        } else if (a.meanSat > 0.36 && style !== 'film') {
+          leicaStyle = '徕卡生动'; filterName = '徕卡鲜艳'; sceneTag = '通透鲜明';
+        } else {
+          leicaStyle = '徕卡经典'; filterName = style === 'film' ? '正片 / 胶片' : '徕卡自然'; sceneTag = '柔和日常';
+        }
+
+        let tone = round(clamp((54 - a.stdL) * 0.9, -60, 40) / 10) * 10;
+        let tonality = a.isBW ? 0 : round(clamp((a.meanSat - 0.30) * 120, -40, 50) / 10) * 10;
+        let texture = round(clamp((a.edgeMean - 15) * 2.5, -20, 50) / 10) * 10;
+        let wbK = round(clamp(5200 + a.warmth * 6500, 3400, 6800) / 100) * 100;
+        let evNum = a.meanL < 82 ? -7 : (a.stdL > 64 ? -3 : (a.meanL > 160 ? 3 : 0));
+        let vignette = a.vigDrop > 0.12 ? 50 : 20;
+
+        let profileName = '日常耐看版';
+        if (style === 'faithful') { profileName = '忠实还原版'; }
+        else if (style === 'daily') { profileName = '日常耐看版'; tone = clamp(tone - 10, -100, 100); vignette = 20; }
+        else if (style === 'film') { profileName = '徕卡胶片版'; wbK = clamp(wbK + 400, 2500, 7800); tone = clamp(tone - 20, -100, 100); texture = clamp(texture + 20, -100, 100); vignette = 60; }
+
+        const focal = isUltra
+          ? (a.meanL < 82 ? '23mm 1英寸主摄 (f/1.63)' : (a.stdL < 50 ? '70mm 浮动长焦 (f/1.8)' : '35mm 人文 / 100mm 潜望'))
+          : (a.meanL < 82 ? '23mm 徕卡主摄 (f/1.44)' : '23mm / 35mm 主摄裁切');
+
+        return {
+          model,
+          engine: 'local',
+          sceneTag,
+          isMono: a.isBW,
+          modeZh: `${leicaStyle} · ${filterName}`,
+          modeEn: `${isUltra ? 'Xiaomi 15 Ultra' : 'Xiaomi 15 Pro'} · ${wbK}K`,
+          profileName,
+          shoot: {
+            lens: focal,
+            shutter: a.meanL < 82 ? '1/60s – 1/125s' : '1/250s 以上',
+            iso: a.meanL < 82 ? '自动 (上限 3200)' : '自动 (上限 800)',
+            metering: a.stdL > 62 ? '点测光 / 中心测光' : '平均测光',
+            snapDist: a.stdL > 60 ? '街拍 1.2m – 3m' : '自动对焦 / 人脸眼部',
+            raw: 'UltraRAW / JPEG'
+          },
+          sliders: { tone, tonality, texture, wbK, evNum, vignette },
+          tintG: a.tintG
+        };
+      }
+
+      function downscaleForAI(sourceEl) {
+        const maxSide = 1024;
+        const srcW = sourceEl.naturalWidth || sourceEl.width || 640;
+        const srcH = sourceEl.naturalHeight || sourceEl.height || 480;
+        const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
+        const c = document.createElement('canvas');
+        c.width = Math.max(32, round(srcW * scale)); c.height = Math.max(32, round(srcH * scale));
+        c.getContext('2d').drawImage(sourceEl, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+      }
+
+      async function runGeminiVision(sourceEl, model, style) {
+        const key = state.geminiKey.trim();
+        if (!key) throw new Error('NO_KEY');
+        const b64 = downscaleForAI(sourceEl);
+        const isUltra = model === '15ultra';
+        const styleDesc = style === 'faithful' ? '忠实还原原片色彩与反差' : (style === 'film' ? '偏徕卡胶片暗角与氛围' : '日常耐看、肤色通透');
+        const lensHint = isUltra
+          ? '小米 15 Ultra 镜头群：14mm 超广角(f/2.2)、23mm 1英寸主摄(f/1.63)、70mm 浮动长焦(f/1.8)、100mm/200mm 2亿像素潜望(f/2.6)'
+          : '小米 15 Pro 镜头群：14mm 超广角(f/2.2)、23mm 主摄(f/1.44)、35mm 裁切、120mm 5x潜望(f/2.5)';
+
+        const prompt = `你是小米 15 系列（HyperOS 徕卡相机）调色与专业摄影参数专家。请仔细识别这张参考照片的主体（是否人像/夜景/建筑/咖啡静物）、光线与景深，为【${isUltra ? '小米 15 Ultra' : '小米 15 Pro'}】反推最接近的相机拍摄参数。${lensHint}。风格要求：${styleDesc}。请输出严格 JSON：leicaStyle（徕卡经典/徕卡生动）、filterName（如 徕卡经典/徕卡生动/徕卡单色/徕卡单色 HC/正片/胶片）、lens（从上述焦段里选最合适的）、tone（-100~100）、tonality（-100~100）、texture（-100~100）、wbK（2500~7800整百）、evNum（-20~20，代表-2.0~+2.0 EV）、vignette（0~100）、shutter、iso、metering、snapDist、insights（3-4条中文解释）、skinOrSceneTip。`;
+
+        const schema = {
+          type: 'object',
+          properties: {
+            sceneTag: { type: 'string' },
+            isMono: { type: 'boolean' },
+            leicaStyle: { type: 'string' },
+            filterName: { type: 'string' },
+            lens: { type: 'string' },
+            shutter: { type: 'string' },
+            iso: { type: 'string' },
+            metering: { type: 'string' },
+            snapDist: { type: 'string' },
+            tone: { type: 'integer' },
+            tonality: { type: 'integer' },
+            texture: { type: 'integer' },
+            wbK: { type: 'integer' },
+            evNum: { type: 'integer' },
+            vignette: { type: 'integer' },
+            insights: { type: 'array', items: { type: 'string' } },
+            skinOrSceneTip: { type: 'string' }
+          },
+          required: ['sceneTag','isMono','leicaStyle','filterName','lens','shutter','iso','metering','snapDist','tone','tonality','texture','wbK','evNum','vignette','insights','skinOrSceneTip']
+        };
+
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'gemini-helium', store: false,
+            input: [{ type: 'image', data: b64, mime_type: 'image/jpeg' }, { type: 'text', text: prompt }],
+            response_format: { type: 'text', mime_type: 'application/json', schema }
+          })
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        let rawText = '';
+        if (Array.isArray(data.steps)) {
+          for (const st of data.steps) {
+            if (st.type === 'model_output' && Array.isArray(st.content)) {
+              for (const item of st.content) if (item.type === 'text' && item.text) rawText += item.text;
+            }
+          }
+        }
+        const p = JSON.parse(rawText);
+        const profileName = style === 'faithful' ? '忠实还原版 · AI' : (style === 'film' ? '徕卡胶片版 · AI' : '日常耐看版 · AI');
+        const wbK = clamp(round((p.wbK || 5200) / 100) * 100, 2500, 7800);
+        return {
+          model, engine: 'ai',
+          sceneTag: p.sceneTag || 'AI 识别',
+          isMono: !!p.isMono,
+          modeZh: `${p.leicaStyle || '徕卡经典'} · ${p.filterName || '徕卡经典'}`,
+          modeEn: `${isUltra ? 'Xiaomi 15 Ultra' : 'Xiaomi 15 Pro'} · ${wbK}K`,
+          profileName,
+          shoot: {
+            lens: p.lens || '23mm 主摄',
+            shutter: p.shutter || '1/125s',
+            iso: p.iso || '自动 (上限 1600)',
+            metering: p.metering || '中心测光',
+            snapDist: p.snapDist || '人脸/眼部对焦',
+            raw: 'UltraRAW / JPEG'
+          },
+          sliders: {
+            tone: clamp(round(p.tone || 0), -100, 100),
+            tonality: clamp(round(p.tonality || 0), -100, 100),
+            texture: clamp(round(p.texture || 0), -100, 100),
+            wbK,
+            evNum: clamp(round(p.evNum || 0), -20, 20),
+            vignette: clamp(round(p.vignette || 20), 0, 100)
+          },
+          tintG: 0,
+          aiInsights: p.insights || [],
+          aiTip: p.skinOrSceneTip || ''
+        };
+      }
+
+      function renderHistogram(hist) {
+        const c = document.getElementById('histCanvas'), ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+        let maxV = 1; for (let i = 0; i < hist.length; i++) if (hist[i] > maxV) maxV = hist[i];
+        const bw = c.width / hist.length;
+        for (let i = 0; i < hist.length; i++) {
+          const bh = Math.max(2, (hist[i] / maxV) * (c.height - 8));
+          ctx.fillStyle = i < 7 ? 'rgba(130,152,185,0.65)' : (i > 24 ? 'rgba(225,38,44,0.8)' : 'rgba(225,222,214,0.65)');
+          ctx.fillRect(i * bw + 1, c.height - bh, Math.max(1, bw - 2), bh);
+        }
+      }
+
+      function renderMetrics() {
+        const a = state.analysis; if (!a) return;
+        document.getElementById('mLuma').textContent = `${round((a.meanL / 255) * 100)}% · ${a.meanL < 85 ? '暗调' : (a.meanL > 160 ? '明亮' : '适中')}`;
+        document.getElementById('mContrast').textContent = `${a.stdL > 65 ? '强反差' : (a.stdL < 44 ? '柔和' : '适中')} (${round(a.stdL)})`;
+        document.getElementById('mSat').textContent = a.isBW ? '黑白' : `${round(a.meanSat * 100)}%`;
+        document.getElementById('mCast').textContent = a.isBW ? '中性黑白' : (a.warmth > 0.06 ? '偏暖黄' : (a.warmth < -0.05 ? '偏冷蓝' : '中性'));
+        document.getElementById('clipHint').textContent = a.clipHighRatio > 0.025 ? '高光易过曝' : '';
+        renderHistogram(a.hist);
+      }
+
+      function syncTopUI() {
+        document.getElementById('btnModelPro').classList.toggle('active', state.model === '15pro');
+        document.getElementById('btnModelUltra').classList.toggle('active', state.model === '15ultra');
+        document.getElementById('btnEngLocal').classList.toggle('active', state.engine === 'local');
+        const aiBtn = document.getElementById('btnEngAi');
+        aiBtn.classList.toggle('active', state.engine === 'ai');
+        aiBtn.classList.toggle('ai-on', state.engine === 'ai');
+        const kb = document.getElementById('btnOpenKey');
+        kb.classList.toggle('ready', Boolean(state.geminiKey));
+        kb.textContent = state.geminiKey ? '✓ Key' : '⚙️ Key';
+      }
+
+      function renderRecipe() {
+        const r = state.recipe; if (!r) return;
+        syncTopUI();
+        const isUltra = r.model === '15ultra';
+        document.getElementById('recipeCardTitle').textContent = isUltra ? '③ 小米 15 Ultra 徕卡推导参数' : '③ 小米 15 Pro 徕卡推导参数';
+        document.getElementById('checklistTitle').textContent = isUltra ? '⑤ 拨入小米 15 Ultra 原相机 4 步清单' : '⑤ 拨入小米 15 Pro 原相机 4 步清单';
+        document.getElementById('engineUsedBadge').textContent = r.engine === 'ai' ? '✨ Gemini AI 视觉' : '⚡ 本地像素分析';
+        document.getElementById('sceneTag').textContent = r.sceneTag;
+        document.getElementById('previewLabel').textContent = state.imageLabel;
+        document.getElementById('rModeName').textContent = r.modeZh;
+        document.getElementById('rModeEn').textContent = `${isUltra ? 'Xiaomi 15 Ultra' : 'Xiaomi 15 Pro'} · ${r.sliders.wbK}K · EV ${fmtEV(r.sliders.evNum / 10)}`;
+        document.getElementById('rProfileBadge').textContent = r.profileName;
+
+        document.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.style === state.style));
+
+        const items = [
+          { k: '推荐镜头/焦段', v: r.shoot.lens, h: isUltra ? '15U 全焦段光学' : '15P 徕卡三摄' },
+          { k: '快门速度 S', v: r.shoot.shutter, h: '专业模式快门' },
+          { k: '感光度 ISO', v: r.shoot.iso, h: '暗光控噪上限' },
+          { k: '测光方式', v: r.shoot.metering, h: '防高光过曝' },
+          { k: '对焦 / 街拍', v: r.shoot.snapDist, h: '抓拍预设距离' },
+          { k: '画质格式', v: r.shoot.raw, h: '后期空间更大' }
+        ];
+        document.getElementById('shootGrid').innerHTML = items.map((it) =>
+          `<div class="shoot-item"><div class="k">${it.k}</div><div class="v">${it.v}</div><div class="h">${it.h}</div></div>`
+        ).join('');
+
+        const list = document.getElementById('slidersList');
+        list.innerHTML = SLIDERS_META.map((m) => {
+          const disabled = r.isMono && m.monoNA;
+          const val = disabled ? 0 : r.sliders[m.key];
+          let pct = 0, left = 50, disp = '';
+          if (m.isK) {
+            pct = Math.abs(val - 5200) / 2600 * 50;
+            left = val >= 5200 ? 50 : 50 - pct;
+            disp = `${val}K`;
+          } else if (m.isEV) {
+            pct = Math.abs(val) / 20 * 50;
+            left = val >= 0 ? 50 : 50 - pct;
+            disp = fmtEV(val / 10);
+          } else if (m.min === 0) {
+            pct = val / m.max * 100; left = 0; disp = String(val);
+          } else {
+            pct = Math.abs(val) / m.max * 50; left = val >= 0 ? 50 : 50 - pct;
+            disp = disabled ? 'N/A' : fmtSigned(val);
+          }
+          const isNeg = m.isK ? val < 5200 : val < 0;
+          const cls = (!m.min && val > 0) ? 'pos' : (isNeg ? 'neg' : (val > 0 ? 'pos' : ''));
+          return `
+            <div class="slider-row">
+              <div class="slider-name">${m.name}<small>${m.en}</small></div>
+              <div class="bar-track">
+                ${m.min < 0 || m.isK ? '<div class="bar-center"></div>' : ''}
+                <div class="bar-fill ${isNeg ? 'neg' : ''}" style="left:${left}%;width:${clamp(pct,0,100)}%;"></div>
+              </div>
+              <div class="val-stepper">
+                <button class="step-mini" data-key="${m.key}" data-delta="-${m.step}" data-min="${m.min}" data-max="${m.max}" ${disabled || val <= m.min ? 'disabled' : ''}>−</button>
+                <span class="val-num ${cls}">${disp}</span>
+                <button class="step-mini" data-key="${m.key}" data-delta="${m.step}" data-min="${m.min}" data-max="${m.max}" ${disabled || val >= m.max ? 'disabled' : ''}>+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.step-mini').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.key, d = Number(btn.dataset.delta);
+            state.recipe.sliders[k] = clamp(state.recipe.sliders[k] + d, Number(btn.dataset.min), Number(btn.dataset.max));
+            renderRecipe();
+          });
+        });
+
+        renderInsights();
+        renderChecklist();
+      }
+
+      function renderInsights() {
+        const a = state.analysis, r = state.recipe; if (!r) return;
+        const items = [];
+        if (r.engine === 'ai' && Array.isArray(r.aiInsights) && r.aiInsights.length) {
+          r.aiInsights.forEach((t) => items.push(`<li>${escapeHtml(t)}</li>`));
+        } else if (a) {
+          items.push(`<li>已匹配 <strong>${r.modeZh}</strong>，在保持徕卡暗角氛围的同时控制高光不过曝。</li>`);
+          items.push(`<li>专业模式色温 <strong>${r.sliders.wbK}K</strong>、EV <strong>${fmtEV(r.sliders.evNum / 10)}</strong>，直接对齐原片冷暖与明暗。</li>`);
+          items.push(`<li>影调 <strong>${fmtSigned(r.sliders.tone)}</strong> / 色调 <strong>${fmtSigned(r.sliders.tonality)}</strong> / 质感 <strong>${fmtSigned(r.sliders.texture)}</strong> 可一键套用进内置配方相机直接开拍。</li>`);
+        }
+        document.getElementById('insightList').innerHTML = items.join('');
+        const warn = document.getElementById('skinWarn');
+        if (r.aiTip) { warn.classList.remove('hidden'); warn.innerHTML = `<strong>✨ 实战提示：</strong>${escapeHtml(r.aiTip)}`; }
+        else { warn.classList.add('hidden'); }
+      }
+
+      function renderChecklist() {
+        const r = state.recipe; if (!r) return;
+        const steps = [
+          `打开小米相机顶部切换 <strong>${r.modeZh.split(' · ')[0]}</strong>，镜头切到 <strong>${r.shoot.lens}</strong>。`,
+          `点开右上角「徕卡自定义摄影风格」，设置 <strong>影调 ${fmtSigned(r.sliders.tone)}</strong>、<strong>色调 ${fmtSigned(r.sliders.tonality)}</strong>、<strong>质感 ${fmtSigned(r.sliders.texture)}</strong>（按机内百分比换算）。`,
+          `切到「专业模式」，把 <strong>WB 拨到 ${r.sliders.wbK}K</strong>、<strong>EV 拨到 ${fmtEV(r.sliders.evNum / 10)}</strong>、快门 <strong>${r.shoot.shutter}</strong>。`,
+          `不想手动拨参数？直接点上方红色按钮<strong>「一键开拍」</strong>，用内置配方相机直接出片！`
+        ];
+        const list = document.getElementById('checklist');
+        list.innerHTML = steps.map((txt, i) => `
+          <div class="check-item ${state.checked[i] ? 'done' : ''}" data-idx="${i}">
+            <div class="check-box">${state.checked[i] ? '✓' : ''}</div>
+            <div class="check-text">${txt}</div>
+          </div>
+        `).join('');
+        list.querySelectorAll('.check-item').forEach((el) => {
+          el.addEventListener('click', () => {
+            const i = Number(el.dataset.idx); state.checked[i] = !state.checked[i]; renderChecklist();
+          });
+        });
+        document.getElementById('checkCount').textContent = `已完成 ${state.checked.filter(Boolean).length} / 4`;
+      }
+
+      async function analyzeAndRender(sourceEl) {
+        state.lastSourceEl = sourceEl;
+        const a = analyzeCanvasImage(sourceEl);
+        state.analysis = a; renderMetrics();
+        if (state.engine === 'ai' && state.geminiKey) {
+          const ck = `${state.model}_${state.style}_${state.imageDataUrl.slice(-40)}`;
+          if (state.aiCache[ck]) {
+            state.baseRecipe = JSON.parse(JSON.stringify(state.aiCache[ck]));
+            state.recipe = JSON.parse(JSON.stringify(state.aiCache[ck]));
+            state.checked = [false, false, false, false];
+            document.getElementById('aiBanner').classList.add('hidden');
+            renderRecipe(); return;
+          }
+          const banner = document.getElementById('aiBanner'), bTxt = document.getElementById('aiBannerText');
+          banner.classList.remove('hidden');
+          bTxt.innerHTML = `<span class="ai-spinner"></span>Gemini AI 正在识别场景并匹配 ${state.model === '15ultra' ? '15 Ultra' : '15 Pro'}…`;
+          try {
+            const res = await runGeminiVision(sourceEl, state.model, state.style);
+            state.aiCache[ck] = res;
+            state.baseRecipe = JSON.parse(JSON.stringify(res));
+            state.recipe = JSON.parse(JSON.stringify(res));
+            state.checked = [false, false, false, false];
+            bTxt.textContent = `✨ AI 视觉识别完成：${res.sceneTag}`;
+            renderRecipe(); return;
+          } catch (e) {
+            bTxt.textContent = `⚠️ AI 失败（${e.message}），已切回本地离线分析`;
+          }
+        } else {
+          document.getElementById('aiBanner').classList.add('hidden');
+        }
+        const r = generateXiaomiRecipe(a, state.style, state.model);
+        state.baseRecipe = JSON.parse(JSON.stringify(r));
+        state.recipe = JSON.parse(JSON.stringify(r));
+        state.checked = [false, false, false, false];
+        renderRecipe();
+      }
+
+      // --- Top Switchers ---
+      document.getElementById('btnModelPro').addEventListener('click', () => {
+        state.model = '15pro'; localStorage.setItem(MODEL_STORAGE, '15pro');
+        if (state.lastSourceEl) analyzeAndRender(state.lastSourceEl);
+      });
+      document.getElementById('btnModelUltra').addEventListener('click', () => {
+        state.model = '15ultra'; localStorage.setItem(MODEL_STORAGE, '15ultra');
+        if (state.lastSourceEl) analyzeAndRender(state.lastSourceEl);
+      });
+      document.getElementById('btnEngLocal').addEventListener('click', () => {
+        state.engine = 'local'; if (state.lastSourceEl) analyzeAndRender(state.lastSourceEl);
+      });
+      document.getElementById('btnEngAi').addEventListener('click', () => {
+        if (!state.geminiKey) { openKeyModal(); return; }
+        state.engine = 'ai'; if (state.lastSourceEl) analyzeAndRender(state.lastSourceEl);
+      });
+      document.getElementById('btnAiRetry').addEventListener('click', () => {
+        if (!state.geminiKey) { openKeyModal(); return; }
+        delete state.aiCache[`${state.model}_${state.style}_${state.imageDataUrl.slice(-40)}`];
+        state.engine = 'ai'; if (state.lastSourceEl) analyzeAndRender(state.lastSourceEl);
+      });
+      document.querySelectorAll('.seg-btn').forEach((b) => {
+        b.addEventListener('click', () => { state.style = b.dataset.style; if (state.lastSourceEl) analyzeAndRender(state.lastSourceEl); });
+      });
+      document.getElementById('btnResetTweaks').addEventListener('click', () => {
+        if (!state.baseRecipe) return;
+        state.recipe = JSON.parse(JSON.stringify(state.baseRecipe)); renderRecipe(); toast('已还原推荐参数');
+      });
+
+      // --- Upload ---
+      const fileInput = document.getElementById('fileInput'), dropzone = document.getElementById('dropzone');
+      function handleFile(file) {
+        if (!file || !file.type.startsWith('image/')) { toast('请选择 JPG / PNG / WebP 图片'); return; }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            state.imageLabel = file.name.length > 18 ? file.name.slice(0, 16) + '…' : file.name;
+            state.imageDataUrl = reader.result; state.aiCache = {};
+            document.getElementById('previewImg').src = reader.result;
+            document.querySelectorAll('.sample-btn').forEach((b) => b.classList.remove('active'));
+            analyzeAndRender(img); toast('已反推小米相机参数');
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+      fileInput.addEventListener('change', (e) => { if (e.target.files?.[0]) handleFile(e.target.files[0]); e.target.value = ''; });
+      ['dragenter', 'dragover'].forEach((ev) => dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add('dragover'); }));
+      ['dragleave', 'drop'].forEach((ev) => dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); }));
+      dropzone.addEventListener('drop', (e) => { if (e.dataTransfer?.files?.[0]) handleFile(e.dataTransfer.files[0]); });
+
+      // --- Built-in Live Recipe Camera ---
+      let camStream = null, camRaf = null, camFacing = 'environment', camDigitalZoom = 1, camGrainOn = false;
+      const camOverlay = document.getElementById('camOverlay');
+      const camVideo = document.getElementById('camVideo');
+      const camCanvas = document.getElementById('camCanvas');
+      const camEvSlider = document.getElementById('camEvSlider');
+
+      function buildZoomButtons() {
+        const isUltra = state.model === '15ultra';
+        const zooms = isUltra
+          ? [{ z: 1, label: '1x 23mm' }, { z: 1.5, label: '1.5x 35mm' }, { z: 3, label: '3x 70mm' }, { z: 4.3, label: '4.3x 100mm' }]
+          : [{ z: 1, label: '1x 23mm' }, { z: 1.5, label: '1.5x 35mm' }, { z: 5, label: '5x 120mm' }];
+        const row = document.getElementById('camZoomRow');
+        row.innerHTML = zooms.map((it) => `<button class="zoom-chip ${it.z === camDigitalZoom ? 'active' : ''}" data-z="${it.z}">${it.label}</button>`).join('');
+        row.querySelectorAll('.zoom-chip').forEach((b) => {
+          b.addEventListener('click', async () => {
+            camDigitalZoom = Number(b.dataset.z);
+            row.querySelectorAll('.zoom-chip').forEach((x) => x.classList.toggle('active', Number(x.dataset.z) === camDigitalZoom));
+            const track = camStream?.getVideoTracks?.()[0];
+            if (track && track.getCapabilities) {
+              const caps = track.getCapabilities();
+              if (caps.zoom) {
+                try {
+                  await track.applyConstraints({ advanced: [{ zoom: clamp(camDigitalZoom, caps.zoom.min, caps.zoom.max) }] });
+                  camDigitalZoom = 1; // hardware zoom handled it
+                } catch (e) {}
+              }
+            }
+          });
+        });
+      }
+
+      async function startCamera() {
+        stopCameraStream();
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: camFacing, width: { ideal: 1920 }, height: { ideal: 1080 } },
+            audio: false
+          });
+          camVideo.srcObject = camStream;
+          await camVideo.play();
+          drawCameraFrame();
+        } catch (err) {
+          toast('无法打开摄像头，请检查相机权限');
+          camOverlay.classList.add('hidden');
+        }
+      }
+
+      function stopCameraStream() {
+        if (camRaf) { cancelAnimationFrame(camRaf); camRaf = null; }
+        if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+      }
+
+      function drawCameraFrame() {
+        if (camOverlay.classList.contains('hidden')) return;
+        const vw = camVideo.videoWidth, vh = camVideo.videoHeight;
+        if (vw && vh && state.recipe) {
+          const r = state.recipe;
+          const cw = camCanvas.clientWidth || 720, ch = camCanvas.clientHeight || 960;
+          if (camCanvas.width !== cw || camCanvas.height !== ch) { camCanvas.width = cw; camCanvas.height = ch; }
+          const ctx = camCanvas.getContext('2d');
+          const ev = Number(camEvSlider.value);
+          const bright = clamp(1 + ev * 0.16, 0.55, 1.55);
+          const contrast = clamp(1 + (-r.sliders.tone) * 0.0035, 0.75, 1.45);
+          const sat = r.isMono ? 0 : clamp(1 + r.sliders.tonality * 0.006, 0.2, 1.8);
+
+          ctx.save();
+          ctx.filter = `brightness(${bright.toFixed(2)}) contrast(${contrast.toFixed(2)}) saturate(${sat.toFixed(2)})`;
+          const baseScale = Math.max(cw / vw, ch / vh) * camDigitalZoom;
+          const dw = vw * baseScale, dh = vh * baseScale;
+          ctx.drawImage(camVideo, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+          ctx.restore();
+
+          // Color temperature tint overlay
+          const kDiff = (r.sliders.wbK - 5200) / 2600;
+          if (!r.isMono && Math.abs(kDiff) > 0.05) {
+            ctx.fillStyle = kDiff > 0 ? `rgba(245, 158, 66, ${Math.min(0.22, kDiff * 0.18)})` : `rgba(68, 148, 245, ${Math.min(0.22, -kDiff * 0.18)})`;
+            ctx.fillRect(0, 0, cw, ch);
+          }
+
+          // Leica optical vignette
+          const vig = r.sliders.vignette / 100;
+          if (vig > 0.05) {
+            const g = ctx.createRadialGradient(cw/2, ch/2, Math.min(cw, ch)*0.25, cw/2, ch/2, Math.max(cw, ch)*0.72);
+            g.addColorStop(0, 'rgba(0,0,0,0)');
+            g.addColorStop(1, `rgba(0,0,0,${(vig * 0.55).toFixed(2)})`);
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, cw, ch);
+          }
+        }
+        camRaf = requestAnimationFrame(drawCameraFrame);
+      }
+
+      document.getElementById('btnOpenLiveCam').addEventListener('click', () => {
+        if (!state.recipe) return;
+        camDigitalZoom = 1;
+        camEvSlider.value = clamp(state.recipe.sliders.evNum / 10, -2, 2);
+        document.getElementById('camEvVal').textContent = fmtEV(Number(camEvSlider.value));
+        document.getElementById('camStatusPill').textContent = `${state.recipe.modeZh} · ${state.recipe.sliders.wbK}K`;
+        buildZoomButtons();
+        camOverlay.classList.remove('hidden');
+        startCamera();
+      });
+      camEvSlider.addEventListener('input', () => {
+        document.getElementById('camEvVal').textContent = fmtEV(Number(camEvSlider.value));
+      });
+      document.getElementById('btnCamFlip').addEventListener('click', () => {
+        camFacing = camFacing === 'environment' ? 'user' : 'environment'; startCamera();
+      });
+      document.getElementById('btnCamClose').addEventListener('click', () => {
+        camOverlay.classList.add('hidden'); stopCameraStream();
+      });
+      document.getElementById('btnCamGrain').addEventListener('click', () => {
+        camGrainOn = !camGrainOn;
+        document.getElementById('btnCamGrain').textContent = camGrainOn ? '颗粒: 开' : '颗粒: 关';
+      });
+      document.getElementById('btnCamShutter').addEventListener('click', () => {
+        const flash = document.getElementById('camFlash');
+        flash.classList.add('active'); setTimeout(() => flash.classList.remove('active'), 140);
+        if (camGrainOn) {
+          const ctx = camCanvas.getContext('2d'), w = camCanvas.width, h = camCanvas.height;
+          ctx.fillStyle = 'rgba(255,255,255,0.04)';
+          for (let i = 0; i < 600; i++) ctx.fillRect(Math.random()*w, Math.random()*h, 1.5, 1.5);
+        }
+        const url = camCanvas.toDataURL('image/jpeg', 0.94);
+        document.getElementById('camLastThumb').src = url;
+        const filename = `Xiaomi15_Leica_${Date.now().toString().slice(-5)}.jpg`;
+        if (window.AndroidBridge?.savePoster) {
+          window.AndroidBridge.savePoster(url, filename);
+        } else {
+          const a = document.createElement('a'); a.href = url; a.download = filename;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          toast('已拍下并保存成片');
+        }
+      });
+
+      // --- Export .cube 3D LUT ---
+      function buildCubeLut(r) {
+        const N = 17;
+        const kDiff = (r.sliders.wbK - 5200) / 2600;
+        const contrast = 1 + (-r.sliders.tone) * 0.003;
+        const sat = r.isMono ? 0 : (1 + r.sliders.tonality * 0.005);
+        const evGain = Math.pow(2, (r.sliders.evNum / 10) * 0.35);
+        const lines = [
+          `TITLE "Xiaomi15_${r.sceneTag}"`,
+          `LUT_3D_SIZE ${N}`,
+          `DOMAIN_MIN 0.0 0.0 0.0`,
+          `DOMAIN_MAX 1.0 1.0 1.0`
+        ];
+        for (let b = 0; b < N; b++) {
+          for (let g = 0; g < N; g++) {
+            for (let red = 0; red < N; red++) {
+              let R = red / (N - 1), G = g / (N - 1), B = b / (N - 1);
+              R *= evGain; G *= evGain; B *= evGain;
+              R = (R - 0.5) * contrast + 0.5;
+              G = (G - 0.5) * contrast + 0.5;
+              B = (B - 0.5) * contrast + 0.5;
+              const l = 0.2126 * R + 0.7152 * G + 0.0722 * B;
+              R = l + (R - l) * sat; G = l + (G - l) * sat; B = l + (B - l) * sat;
+              if (!r.isMono) { R += kDiff * 0.07; B -= kDiff * 0.07; }
+              lines.push(`${clamp(R,0,1).toFixed(5)} ${clamp(G,0,1).toFixed(5)} ${clamp(B,0,1).toFixed(5)}`);
+            }
+          }
+        }
+        return lines.join('\n');
+      }
+
+      document.getElementById('btnCube').addEventListener('click', () => {
+        if (!state.recipe) return;
+        const cubeText = buildCubeLut(state.recipe);
+        const fname = `Xiaomi15_${state.recipe.sceneTag.replace(/\s+/g, '')}.cube`;
+        const blob = new Blob([cubeText], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = fname;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast(`已导出 ${fname}（可导入 Lightroom / LUT 相机）`);
+      });
+
+      // --- Copy Text & PNG Poster ---
+      document.getElementById('btnCopy').addEventListener('click', async () => {
+        if (!state.recipe) return;
+        const r = state.recipe;
+        const txt = [
+          `【${r.model === '15ultra' ? '小米 15 Ultra' : '小米 15 Pro'} 徕卡配方】${r.sceneTag}（${r.profileName}）`,
+          `画质/滤镜：${r.modeZh}`,
+          `镜头焦段：${r.shoot.lens} | 快门 ${r.shoot.shutter} | ISO ${r.shoot.iso}`,
+          `WB：${r.sliders.wbK}K | EV：${fmtEV(r.sliders.evNum / 10)}`,
+          `自定义风格：影调 ${fmtSigned(r.sliders.tone)} · 色调 ${fmtSigned(r.sliders.tonality)} · 质感 ${fmtSigned(r.sliders.texture)} · 暗角 ${r.sliders.vignette}`
+        ].join('\n');
+        try { await navigator.clipboard.writeText(txt); toast('已复制小米参数文字'); }
+        catch (e) { toast('复制失败，请长按截图保存'); }
+      });
+
+      document.getElementById('btnPoster').addEventListener('click', () => {
+        if (!state.recipe) return;
+        const r = state.recipe;
+        const W = 1080, H = 1380, c = document.createElement('canvas');
+        c.width = W; c.height = H; const ctx = c.getContext('2d');
+        ctx.fillStyle = '#121418'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#e1262c'; ctx.fillRect(64, 58, 72, 6);
+        ctx.fillStyle = '#f4f2ed'; ctx.font = 'bold 44px sans-serif';
+        ctx.fillText(r.model === '15ultra' ? 'XIAOMI 15 ULTRA 徕卡配方卡' : 'XIAOMI 15 PRO 徕卡配方卡', 64, 126);
+        ctx.fillStyle = '#a1a7b3'; ctx.font = '25px sans-serif';
+        ctx.fillText(`${r.sceneTag} · ${r.profileName}`, 64, 170);
+
+        const drawRest = (img) => {
+          ctx.fillStyle = '#090a0d'; ctx.beginPath(); ctx.roundRect(64, 200, W-128, 380, 22); ctx.fill();
+          if (img) {
+            ctx.save(); ctx.beginPath(); ctx.roundRect(64, 200, W-128, 380, 22); ctx.clip();
+            const ratio = Math.max((W-128)/img.width, 380/img.height);
+            ctx.drawImage(img, 64 + ((W-128)-img.width*ratio)/2, 200 + (380-img.height*ratio)/2, img.width*ratio, img.height*ratio);
+            ctx.restore();
+          }
+          ctx.fillStyle = 'rgba(225,38,44,0.14)'; ctx.beginPath(); ctx.roundRect(64, 610, W-128, 120, 20); ctx.fill();
+          ctx.fillStyle = '#ff8e92'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('推荐徕卡画质 & 滤镜', 94, 654);
+          ctx.fillStyle = '#f4f2ed'; ctx.font = 'bold 46px sans-serif'; ctx.fillText(r.modeZh, 94, 708);
+
+          const rows = [
+            ['推荐焦段', r.shoot.lens], ['WB 色温', `${r.sliders.wbK}K`], ['EV 补偿', fmtEV(r.sliders.evNum / 10)],
+            ['影调 Tone', fmtSigned(r.sliders.tone)], ['色调 Tonality', fmtSigned(r.sliders.tonality)], ['质感 Texture', fmtSigned(r.sliders.texture)]
+          ];
+          const cw = (W - 128 - 16) / 2;
+          rows.forEach((it, idx) => {
+            const col = idx % 2, row = Math.floor(idx / 2);
+            const x = 64 + col * (cw + 16), y = 760 + row * 116;
+            ctx.fillStyle = '#1e2128'; ctx.beginPath(); ctx.roundRect(x, y, cw, 98, 16); ctx.fill();
+            ctx.fillStyle = '#8b92a0'; ctx.font = '22px sans-serif'; ctx.fillText(it[0], x + 22, y + 36);
+            ctx.fillStyle = '#f4f2ed'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(it[1], x + 22, y + 78);
+          });
+          ctx.fillStyle = '#707784'; ctx.font = '21px sans-serif';
+          ctx.fillText(`快门：${r.shoot.shutter}  |  ISO：${r.shoot.iso}  |  暗角：${r.sliders.vignette}`, 64, 1160);
+          ctx.fillText('小米 15 徕卡配方相机 · 支持内置一键实时开拍', 64, 1210);
+
+          const url = c.toDataURL('image/png');
+          const fname = `Xiaomi15_${Date.now().toString().slice(-4)}.png`;
+          document.getElementById('posterPreviewImg').src = url;
+          const dl = document.getElementById('btnPosterDownload'); dl.href = url; dl.download = fname;
+          document.getElementById('posterModal').classList.remove('hidden');
+          if (window.AndroidBridge?.savePoster) { window.AndroidBridge.savePoster(url, fname); }
+        };
+        if (state.imageDataUrl) {
+          const im = new Image(); im.onload = () => drawRest(im); im.onerror = () => drawRest(null); im.src = state.imageDataUrl;
+        } else { drawRest(null); }
+      });
+      document.getElementById('btnPosterClose').addEventListener('click', () => document.getElementById('posterModal').classList.add('hidden'));
+
+      // --- Favorites & Modals ---
+      function renderFavs() {
+        const box = document.getElementById('favContainer');
+        if (!state.favorites.length) { box.innerHTML = `<div class="fav-empty">还没有收藏预设。</div>`; return; }
+        box.innerHTML = `<div class="fav-list">${state.favorites.map((f, i) => `
+          <div class="fav-card">
+            <div><div class="fav-name">[${f.recipe.model === '15ultra' ? '15U' : '15P'}] ${escapeHtml(f.name)}</div>
+            <div class="fav-sub">${escapeHtml(f.recipe.modeZh)} · ${f.recipe.sliders.wbK}K</div></div>
+            <div class="fav-actions">
+              <button class="btn sm" data-load="${i}">加载</button>
+              <button class="btn sm danger" data-del="${i}">删</button>
+            </div>
+          </div>
+        `).join('')}</div>`;
+        box.querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => {
+          const fav = state.favorites[Number(b.dataset.load)]; if (!fav) return;
+          state.model = fav.recipe.model; state.recipe = JSON.parse(JSON.stringify(fav.recipe));
+          state.baseRecipe = JSON.parse(JSON.stringify(fav.recipe));
+          renderRecipe(); toast(`已加载「${fav.name}」`);
+        }));
+        box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+          state.favorites.splice(Number(b.dataset.del), 1); persistFavs(); renderFavs();
+        }));
+      }
+
+      const favModal = document.getElementById('favModal'), favInput = document.getElementById('favNameInput');
+      document.getElementById('btnSaveFav').addEventListener('click', () => {
+        if (!state.recipe) return; favInput.value = `${state.recipe.sceneTag}·${state.recipe.modeZh.split(' · ')[0]}`;
+        favModal.classList.remove('hidden');
+      });
+      document.getElementById('btnFavCancel').addEventListener('click', () => favModal.classList.add('hidden'));
+      document.getElementById('btnFavConfirm').addEventListener('click', () => {
+        const name = favInput.value.trim() || '小米徕卡预设';
+        state.favorites.unshift({ name, recipe: JSON.parse(JSON.stringify(state.recipe)) });
+        persistFavs(); renderFavs(); favModal.classList.add('hidden'); toast('已收藏预设');
+      });
+
+      const clearModal = document.getElementById('clearModal');
+      document.getElementById('btnClearFavs').addEventListener('click', () => { if (state.favorites.length) clearModal.classList.remove('hidden'); });
+      document.getElementById('btnClearCancel').addEventListener('click', () => clearModal.classList.add('hidden'));
+      document.getElementById('btnClearConfirm').addEventListener('click', () => {
+        state.favorites = []; persistFavs(); renderFavs(); clearModal.classList.add('hidden');
+      });
+
+      const apiKeyModal = document.getElementById('apiKeyModal'), apiKeyInput = document.getElementById('apiKeyInput');
+      function openKeyModal() { apiKeyInput.value = state.geminiKey || ''; apiKeyModal.classList.remove('hidden'); }
+      document.getElementById('btnOpenKey').addEventListener('click', openKeyModal);
+      document.getElementById('btnKeyCancel').addEventListener('click', () => apiKeyModal.classList.add('hidden'));
+      document.getElementById('btnKeyClear').addEventListener('click', () => {
+        state.geminiKey = ''; state.engine = 'local'; localStorage.removeItem(KEY_STORAGE);
+        apiKeyModal.classList.add('hidden'); syncTopUI(); if (state.lastSourceEl) analyzeAndRender(state.lastSourceEl);
+      });
+      document.getElementById('btnKeySave').addEventListener('click', () => {
+        const v = apiKeyInput.value.trim(); if (!v) return;
+        state.geminiKey = v; localStorage.setItem(KEY_STORAGE, v); state.engine = 'ai';
+        apiKeyModal.classList.add('hidden'); syncTopUI(); if (state.lastSourceEl) analyzeAndRender(state.lastSourceEl);
+        toast('Key 已保存并启用 Gemini AI 视觉');
+      });
+
+      [favModal, clearModal, document.getElementById('posterModal'), apiKeyModal].forEach((m) => {
+        m.addEventListener('click', (e) => { if (e.target === m) m.classList.add('hidden'); });
+      });
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+      }
+
+      syncTopUI();
+      renderFavs();
+      loadSample('sunny');
+    })();
+  </script>
+</body>
+</html>
