@@ -100,19 +100,21 @@ class MainActivity : AppCompatActivity() {
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest?) {
                 if (request == null) return
-                val needsCam = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
-                if (!needsCam) {
-                    request.deny()
-                    return
-                }
-                val hasPerm = ContextCompat.checkSelfPermission(
-                    this@MainActivity, Manifest.permission.CAMERA
-                ) == PackageManager.PERMISSION_GRANTED
-                if (hasPerm) {
-                    request.grant(request.resources)
-                } else {
-                    pendingWebPermission = request
-                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                runOnUiThread {
+                    val needsCam = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                    if (!needsCam) {
+                        request.deny()
+                        return@runOnUiThread
+                    }
+                    val hasPerm = ContextCompat.checkSelfPermission(
+                        this@MainActivity, Manifest.permission.CAMERA
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (hasPerm) {
+                        request.grant(request.resources)
+                    } else {
+                        pendingWebPermission = request
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
                 }
             }
 

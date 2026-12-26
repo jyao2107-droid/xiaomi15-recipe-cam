@@ -52,23 +52,19 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk Xiaomi15_Recipe_Cam_v1.0.0.apk
+          cp android/app/build/outputs/apk/release/app-release.apk Xiaomi15_Recipe_Cam_v1.0.1.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Xiaomi15_Recipe_Cam_APK
-          path: Xiaomi15_Recipe_Cam_v1.0.0.apk
+          path: Xiaomi15_Recipe_Cam_v1.0.1.apk
 
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: 小米 15 徕卡配方相机 v1.0.0
+          tag_name: v1.0.1
+          name: 小米 15 徕卡配方相机 v1.0.1
           body: |
-            小米 15 Pro / 15 Ultra 照片反推徕卡参数 + 内置实时配方相机（v1.0.0）：
-            - 上传参考照片即可反推小米 15 Pro / 15 Ultra 徕卡画质、自定义风格（影调/色调/质感）与专业模式参数
-            - 点「一键开拍」直接调用手机摄像头实时套用配方拍摄成片
-            - 支持一键导出 `.cube` 3D LUT 滤镜文件
-            - 在线版：https://jyao2107-droid.github.io/xiaomi15-recipe-cam/
-          files: Xiaomi15_Recipe_Cam_v1.0.0.apk
+            修复 AndroidManifest 缺失相机权限声明的问题，现可正常弹出相机权限授权并使用内置实时配方相机「一键开拍」。
+          files: Xiaomi15_Recipe_Cam_v1.0.1.apk
