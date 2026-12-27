@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaomi15-recipe-cam-v1';
+const CACHE_NAME = 'xiaomi15-recipe-cam-v2';
 const CORE_ASSETS = [
   './',
   './index.html',

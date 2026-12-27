@@ -52,19 +52,21 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk Xiaomi15_Recipe_Cam_v1.0.1.apk
+          cp android/app/build/outputs/apk/release/app-release.apk Xiaomi15_Recipe_Cam_v1.1.0.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Xiaomi15_Recipe_Cam_APK
-          path: Xiaomi15_Recipe_Cam_v1.0.1.apk
+          path: Xiaomi15_Recipe_Cam_v1.1.0.apk
 
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: 小米 15 徕卡配方相机 v1.0.1
+          tag_name: v1.1.0
+          name: 小米 15 徕卡配方相机 v1.1.0
           body: |
-            修复 AndroidManifest 缺失相机权限声明的问题，现可正常弹出相机权限授权并使用内置实时配方相机「一键开拍」。
-          files: Xiaomi15_Recipe_Cam_v1.0.1.apk
+            新增「🔄 现场试拍对比校准」功能：
+            - 支持上传现场试拍成片（或一键选用内置相机刚拍的照片）与目标参考图做 A/B 对比
+            - 自动计算当前现场光照下的 EV、WB 色温(K)、影调与色调纠偏值，支持本地离线对比 + Gemini AI 双图视觉校准
+          files: Xiaomi15_Recipe_Cam_v1.1.0.apk

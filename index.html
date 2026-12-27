@@ -337,6 +337,28 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     footer { text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 20px; line-height: 1.7; }
+
+    /* A/B Test-Shot Calibration Card */
+    .compare-card { border-color: rgba(73, 179, 196, 0.35); background: linear-gradient(180deg, rgba(73,179,196,0.06), var(--surface)); }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .compare-slot {
+      background: #101216; border: 1px solid var(--border-soft); border-radius: 12px;
+      overflow: hidden; position: relative; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center;
+    }
+    .compare-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .compare-slot .slot-tag {
+      position: absolute; left: 7px; top: 7px; font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(12,13,16,0.82); border: 1px solid rgba(255,255,255,0.16); color: var(--text);
+    }
+    .compare-placeholder { text-align: center; font-size: 12px; color: var(--text-muted); padding: 10px; }
+    .compare-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .diff-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .diff-pill {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border-soft);
+      font-size: 12.5px;
+    }
+    .diff-pill strong { color: var(--teal); }
   </style>
 </head>
 <body>
@@ -468,6 +490,35 @@
             <button class="btn" id="btnCopy">复制文字参数</button>
             <button class="btn" id="btnSaveFav">收藏此预设</button>
           </div>
+        </section>
+
+        <!-- A/B Test-Shot Calibration -->
+        <section class="card compare-card" id="compareCard">
+          <div class="card-head">
+            <h2 class="card-title">🔄 现场试拍对比校准（光照纠偏）</h2>
+            <span class="badge" id="compareStatusBadge">待上传成片</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">
+            现场光线和参考图不一样？把你用「一键开拍」或小米相机刚拍出来的<strong>现场成片</strong>传上来，App 会对比两张图的光影色温差，自动算出<strong>当前现场的最优参数</strong>。
+          </div>
+          <div class="compare-grid">
+            <div class="compare-slot">
+              <span class="slot-tag">目标参考图</span>
+              <img id="cmpRefImg" alt="目标参考图" />
+            </div>
+            <div class="compare-slot">
+              <span class="slot-tag" style="border-color:rgba(73,179,196,0.5);color:#8ad8e6;">现场试拍成片</span>
+              <img id="cmpShotImg" class="hidden" alt="现场试拍成片" />
+              <div class="compare-placeholder" id="cmpShotEmpty">还没选现场成片<br/>点下方按钮上传</div>
+            </div>
+          </div>
+          <div class="compare-actions">
+            <label class="btn sm" for="cmpFileInput" style="cursor:pointer;">📤 上传现场成片</label>
+            <input type="file" id="cmpFileInput" accept="image/*" style="display:none;" />
+            <button class="btn sm hidden" id="btnUseLastCapture">📷 用刚拍的照片</button>
+            <button class="btn sm primary hidden" id="btnRunCalibrate">⚡ 开始对比校准</button>
+          </div>
+          <div class="diff-list hidden" id="diffList"></div>
         </section>
 
         <section class="card">
@@ -619,7 +670,10 @@
         recipe: null,
         checked: [false, false, false, false],
         favorites: [],
-        aiCache: {}
+        aiCache: {},
+        testShotDataUrl: '',
+        testShotEl: null,
+        lastCapturedDataUrl: ''
       };
 
       try {
@@ -1058,6 +1112,9 @@
 
       async function analyzeAndRender(sourceEl) {
         state.lastSourceEl = sourceEl;
+        if (state.imageDataUrl) {
+          document.getElementById('cmpRefImg').src = state.imageDataUrl;
+        }
         const a = analyzeCanvasImage(sourceEl);
         state.analysis = a; renderMetrics();
         if (state.engine === 'ai' && state.geminiKey) {
@@ -1271,6 +1328,8 @@
         }
         const url = camCanvas.toDataURL('image/jpeg', 0.94);
         document.getElementById('camLastThumb').src = url;
+        state.lastCapturedDataUrl = url;
+        document.getElementById('btnUseLastCapture').classList.remove('hidden');
         const filename = `Xiaomi15_Leica_${Date.now().toString().slice(-5)}.jpg`;
         if (window.AndroidBridge?.savePoster) {
           window.AndroidBridge.savePoster(url, filename);
@@ -1279,6 +1338,174 @@
           document.body.appendChild(a); a.click(); document.body.removeChild(a);
           toast('已拍下并保存成片');
         }
+      });
+
+      // --- A/B Test-Shot Calibration (Local Pixel + Gemini AI Dual-Image) ---
+      function loadTestShotFromDataUrl(dataUrl) {
+        const img = new Image();
+        img.onload = () => {
+          state.testShotDataUrl = dataUrl;
+          state.testShotEl = img;
+          const shotImg = document.getElementById('cmpShotImg');
+          shotImg.src = dataUrl;
+          shotImg.classList.remove('hidden');
+          document.getElementById('cmpShotEmpty').classList.add('hidden');
+          document.getElementById('btnRunCalibrate').classList.remove('hidden');
+          document.getElementById('compareStatusBadge').textContent = '已就绪，点开始校准';
+          toast('已载入现场试拍成片，点「开始对比校准」');
+        };
+        img.onerror = () => toast('无法读取该试拍图片');
+        img.src = dataUrl;
+      }
+
+      document.getElementById('cmpFileInput').addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (!f || !f.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = () => loadTestShotFromDataUrl(reader.result);
+        reader.readAsDataURL(f);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnUseLastCapture').addEventListener('click', () => {
+        if (!state.lastCapturedDataUrl) { toast('还没有刚拍的照片'); return; }
+        loadTestShotFromDataUrl(state.lastCapturedDataUrl);
+      });
+
+      async function calibrateWithGeminiDual(refEl, shotEl, curRecipe) {
+        const key = state.geminiKey.trim();
+        if (!key) throw new Error('NO_KEY');
+        const refB64 = downscaleForAI(refEl);
+        const shotB64 = downscaleForAI(shotEl);
+        const isUltra = state.model === '15ultra';
+
+        const prompt = `你是小米 15 系列（HyperOS 徕卡相机）现场追色校准专家。图1是【目标参考照片】，图2是用户在当前现场光线环境下实际拍出的【现场试拍成片】。用户当前使用的参数是：${curRecipe.modeZh}，WB ${curRecipe.sliders.wbK}K，EV ${fmtEV(curRecipe.sliders.evNum / 10)}，影调 ${curRecipe.sliders.tone}，色调 ${curRecipe.sliders.tonality}，质感 ${curRecipe.sliders.texture}，暗角 ${curRecipe.sliders.vignette}。请对比图1和图2在现场光照下的差异（例如现场过暗/过曝、高光溢出、偏黄/偏蓝、肤色发青、反差过大或发灰），直接给出【在当前现场环境下】能把下一张拍得更接近图1的校准后参数（机型：${isUltra ? '小米 15 Ultra' : '小米 15 Pro'}）。请输出严格 JSON。`;
+
+        const schema = {
+          type: 'object',
+          properties: {
+            diffs: { type: 'array', items: { type: 'string' }, description: '2-4条简短对比诊断，如：现场偏暗需提EV、室内偏黄需降色温' },
+            leicaStyle: { type: 'string' },
+            filterName: { type: 'string' },
+            lens: { type: 'string' },
+            tone: { type: 'integer' },
+            tonality: { type: 'integer' },
+            texture: { type: 'integer' },
+            wbK: { type: 'integer' },
+            evNum: { type: 'integer' },
+            vignette: { type: 'integer' },
+            tip: { type: 'string' }
+          },
+          required: ['diffs','leicaStyle','filterName','lens','tone','tonality','texture','wbK','evNum','vignette','tip']
+        };
+
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'gemini-helium', store: false,
+            input: [
+              { type: 'image', data: refB64, mime_type: 'image/jpeg' },
+              { type: 'image', data: shotB64, mime_type: 'image/jpeg' },
+              { type: 'text', text: prompt }
+            ],
+            response_format: { type: 'text', mime_type: 'application/json', schema }
+          })
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        let rawText = '';
+        if (Array.isArray(data.steps)) {
+          for (const st of data.steps) {
+            if (st.type === 'model_output' && Array.isArray(st.content)) {
+              for (const item of st.content) if (item.type === 'text' && item.text) rawText += item.text;
+            }
+          }
+        }
+        return JSON.parse(rawText);
+      }
+
+      document.getElementById('btnRunCalibrate').addEventListener('click', async () => {
+        if (!state.analysis || !state.recipe || !state.testShotEl) return;
+        const badge = document.getElementById('compareStatusBadge');
+        const diffBox = document.getElementById('diffList');
+
+        if (state.engine === 'ai' && state.geminiKey && state.lastSourceEl) {
+          badge.innerHTML = `<span class="ai-spinner"></span>AI 对比校准中…`;
+          try {
+            const p = await calibrateWithGeminiDual(state.lastSourceEl, state.testShotEl, state.recipe);
+            const r = state.recipe;
+            r.modeZh = `${p.leicaStyle || '徕卡经典'} · ${p.filterName || '徕卡经典'}`;
+            r.shoot.lens = p.lens || r.shoot.lens;
+            r.sliders.tone = clamp(round(p.tone || 0), -100, 100);
+            r.sliders.tonality = clamp(round(p.tonality || 0), -100, 100);
+            r.sliders.texture = clamp(round(p.texture || 0), -100, 100);
+            r.sliders.wbK = clamp(round((p.wbK || 5200) / 100) * 100, 2500, 7800);
+            r.sliders.evNum = clamp(round(p.evNum || 0), -20, 20);
+            r.sliders.vignette = clamp(round(p.vignette || 20), 0, 100);
+            r.profileName = '现场校准版 · AI';
+            r.aiTip = p.tip || r.aiTip;
+
+            diffBox.innerHTML = (p.diffs || []).map((d) => `<div class="diff-pill"><span>${escapeHtml(d)}</span><strong>已更新</strong></div>`).join('');
+            diffBox.classList.remove('hidden');
+            badge.textContent = '✨ AI 已校准';
+            renderRecipe();
+            toast('✨ 已根据现场成片完成 AI 校准，可直接再拍！');
+            return;
+          } catch (e) {
+            toast('AI 对比失败，自动使用本地像素对比校准');
+          }
+        }
+
+        // Local Pixel A/B Calibration
+        const aRef = state.analysis;
+        const aShot = analyzeCanvasImage(state.testShotEl);
+        const r = state.recipe;
+        const diffs = [];
+
+        // 1. Exposure delta
+        const lumaDiff = (aRef.meanL - aShot.meanL) / 255; // + means shot is darker than ref
+        const evDelta = round(clamp(lumaDiff * 24, -10, 10));
+        if (Math.abs(evDelta) >= 1) {
+          r.sliders.evNum = clamp(r.sliders.evNum + evDelta, -20, 20);
+          diffs.push([`现场亮度${lumaDiff > 0 ? '偏暗' : '偏亮'} ${Math.abs(round(lumaDiff * 100))}%`, `EV ${fmtEV(evDelta / 10)} → ${fmtEV(r.sliders.evNum / 10)}`]);
+        }
+
+        // 2. White balance Kelvin delta
+        const warmDiff = aRef.warmth - aShot.warmth; // + means shot is cooler than ref, so raise K
+        const kDelta = round(clamp(warmDiff * 4800, -1400, 1400) / 100) * 100;
+        if (Math.abs(kDelta) >= 100) {
+          r.sliders.wbK = clamp(r.sliders.wbK + kDelta, 2500, 7800);
+          diffs.push([`现场色温${warmDiff > 0 ? '偏冷' : '偏暖'}`, `WB ${fmtSigned(kDelta)}K → ${r.sliders.wbK}K`]);
+        }
+
+        // 3. Contrast / Tone delta
+        const stdDiff = aRef.stdL - aShot.stdL; // + means shot is flatter than ref -> lower Tone for punchier contrast
+        const toneDelta = round(clamp(-stdDiff * 1.1, -40, 40) / 10) * 10;
+        if (Math.abs(toneDelta) >= 10) {
+          r.sliders.tone = clamp(r.sliders.tone + toneDelta, -100, 100);
+          diffs.push([`现场反差${stdDiff > 0 ? '偏平' : '过硬'}`, `影调 ${fmtSigned(toneDelta)} → ${fmtSigned(r.sliders.tone)}`]);
+        }
+
+        // 4. Saturation / Tonality delta
+        if (!r.isMono) {
+          const satDiff = aRef.meanSat - aShot.meanSat;
+          const tonDelta = round(clamp(satDiff * 140, -40, 40) / 10) * 10;
+          if (Math.abs(tonDelta) >= 10) {
+            r.sliders.tonality = clamp(r.sliders.tonality + tonDelta, -100, 100);
+            diffs.push([`现场色彩${satDiff > 0 ? '偏淡' : '过浓'}`, `色调 ${fmtSigned(tonDelta)} → ${fmtSigned(r.sliders.tonality)}`]);
+          }
+        }
+
+        if (!diffs.length) {
+          diffs.push(['现场成片与参考图已经非常接近', '参数无需大幅调整']);
+        }
+        r.profileName = '现场校准版';
+        diffBox.innerHTML = diffs.map(([k, v]) => `<div class="diff-pill"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`).join('');
+        diffBox.classList.remove('hidden');
+        badge.textContent = '✓ 已校准';
+        renderRecipe();
+        toast('已完成现场光照对比校准，参数已更新！');
       });
 
       // --- Export .cube 3D LUT ---
