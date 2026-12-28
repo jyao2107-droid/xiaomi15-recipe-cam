@@ -756,7 +756,8 @@
         const ctx = c.getContext('2d'); ctx.drawImage(sourceEl, 0, 0, w, h);
         const data = ctx.getImageData(0, 0, w, h).data;
         const count = w * h, hist = new Uint32Array(32);
-        let sumL = 0, sumL2 = 0, sumSat = 0, darkCount = 0, brightCount = 0, clipHigh = 0, clipLow = 0;
+        let sumL = 0, sumL2 = 0, sumSat = 0, validCount = 0, coloredCount = 0;
+        let darkCount = 0, brightCount = 0, clipHigh = 0, clipLow = 0;
         let sumR = 0, sumG = 0, sumB = 0, midWeight = 0, centerL = 0, centerN = 0, cornerL = 0, cornerN = 0;
         const gray = new Float32Array(count);
 
@@ -765,12 +766,20 @@
             const idx = (y * w + x) * 4;
             const r = data[idx], g = data[idx + 1], b = data[idx + 2];
             const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            gray[y * w + x] = l; sumL += l; sumL2 += l * l;
+            gray[y * w + x] = l;
             hist[Math.min(31, Math.floor((l / 256) * 32))]++;
-            if (l < 52) darkCount++; if (l > 205) brightCount++;
             if (l < 12) clipLow++; if (l > 246) clipHigh++;
             const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-            sumSat += mx > 0 ? (mx - mn) / mx : 0;
+            const chroma = mx - mn;
+            const sat = mx > 0 ? chroma / mx : 0;
+            // Exclude pure black/white screenshot borders & clipped pixels from color/luma stats
+            if (l >= 15 && l <= 245) {
+              validCount++;
+              sumL += l; sumL2 += l * l;
+              sumSat += sat;
+              if (l < 52) darkCount++; if (l > 205) brightCount++;
+              if (chroma > 18 && sat > 0.10) coloredCount++;
+            }
             if (l > 30 && l < 235) { sumR += r; sumG += g; sumB += b; midWeight++; }
             const dist = Math.hypot((x / w) - 0.5, (y / h) - 0.5);
             if (dist < 0.28) { centerL += l; centerN++; } else if (dist > 0.45) { cornerL += l; cornerN++; }
@@ -783,8 +792,11 @@
             edgeSum += (Math.abs(gray[i + 1] - gray[i - 1]) + Math.abs(gray[i + w] - gray[i - w])) * 0.5;
           }
         }
-        const meanL = sumL / count;
-        const stdL = Math.sqrt(Math.max(0, sumL2 / count - meanL * meanL));
+        const vN = Math.max(1, validCount);
+        const meanL = sumL / vN;
+        const stdL = Math.sqrt(Math.max(0, sumL2 / vN - meanL * meanL));
+        const validMeanSat = sumSat / vN;
+        const coloredRatio = coloredCount / vN;
         const rAvg = midWeight ? sumR / midWeight : 128;
         const gAvg = midWeight ? sumG / midWeight : 128;
         const bAvg = midWeight ? sumB / midWeight : 128;
@@ -792,11 +804,11 @@
         const tintG = (gAvg - (rAvg + bAvg) * 0.5) / 255;
         const vigDrop = (centerN && cornerN) ? ((centerL / centerN) - (cornerL / cornerN)) / 255 : 0;
         return {
-          hist, meanL, stdL, meanSat: sumSat / count,
-          darkRatio: darkCount / count, brightRatio: brightCount / count,
+          hist, meanL, stdL, meanSat: validMeanSat,
+          darkRatio: darkCount / vN, brightRatio: brightCount / vN,
           clipHighRatio: clipHigh / count, clipLowRatio: clipLow / count,
           warmth, tintG, vigDrop, edgeMean: edgeSum / Math.max(1, (w - 2) * (h - 2)),
-          isBW: (sumSat / count) < 0.085 && Math.abs(warmth) < 0.035
+          isBW: coloredRatio < 0.025 && validMeanSat < 0.065
         };
       }
 
